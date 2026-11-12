@@ -5,7 +5,7 @@ import { SessionExporter } from "../modules/sessionExporter";
 import { sessionListErrorMessage } from "./conversationErrors";
 import { OpenCodeCliGeneration } from "../utils/opencodeExecutable";
 import { normalizeVaultPath } from "../utils/path";
-import { sessionUri } from "../modules/sessionUri";
+import { sessionLinkMarkdown } from "../modules/sessionUri";
 
 const moment: (input: number) => { format: (fmt: string) => string; fromNow: () => string } = obsidianMoment;
 
@@ -264,7 +264,7 @@ export class OpencodeConversationView extends ItemView {
 
 		const copyLinkBtn = actions.createEl("button", { text: "Copy link" });
 		copyLinkBtn.addEventListener("click", () => {
-			void navigator.clipboard.writeText(sessionUri(session.id, session.directory))
+			void navigator.clipboard.writeText(sessionLinkMarkdown(session.title, session.id, session.directory))
 				.then(() => new Notice("Session link copied"))
 				.catch((error) => console.debug("Unable to copy session link", error));
 		});
