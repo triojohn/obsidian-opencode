@@ -1,3 +1,4 @@
+import { hostname } from 'node:os';
 import { describe, it, expect, vi } from 'vitest';
 import type { App } from 'obsidian';
 
@@ -113,7 +114,7 @@ describe('SessionExporter', () => {
 
 		const content = app.vault.create.mock.calls[0][1] as string;
 		expect(content).toContain(
-			'[OpenCode: Test Session](obsidian://opencode?session=session-123&directory=%2Fhome%2Fuser%2Fproject)',
+			`[Test Session - ${hostname().toLowerCase()}](obsidian://opencode?session=session-123&directory=%2Fhome%2Fuser%2Fproject)`,
 		);
 	});
 
