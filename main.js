@@ -23878,10 +23878,15 @@ var import_obsidian6 = require("obsidian");
 var import_obsidian5 = require("obsidian");
 
 // src/modules/sessionUri.ts
+var import_node_os3 = require("node:os");
 function sessionUri(sessionId, directory) {
   let uri = `obsidian://opencode?session=${encodeURIComponent(sessionId)}`;
   if (directory) uri += `&directory=${encodeURIComponent(directory)}`;
   return uri;
+}
+function sessionLinkMarkdown(title, sessionId, directory, host = (0, import_node_os3.hostname)().toLowerCase()) {
+  const safeTitle = title.replace(/[[\]]/g, "\\$&");
+  return `[${safeTitle} - ${host}](${sessionUri(sessionId, directory)})`;
 }
 
 // src/modules/sessionExporter.ts
@@ -23995,7 +24000,7 @@ var SessionExporter = class {
     content += `# ${session.title}
 
 `;
-    content += `[OpenCode: ${session.title}](${sessionUri(session.id, session.directory)})
+    content += `${sessionLinkMarkdown(session.title, session.id, session.directory)}
 
 `;
     for (const msg of data.messages) {
@@ -24274,7 +24279,7 @@ var OpencodeConversationView = class extends import_obsidian6.ItemView {
     });
     const copyLinkBtn = actions.createEl("button", { text: "Copy link" });
     copyLinkBtn.addEventListener("click", () => {
-      void navigator.clipboard.writeText(sessionUri(session.id, session.directory)).then(() => new import_obsidian6.Notice("Session link copied")).catch((error) => console.debug("Unable to copy session link", error));
+      void navigator.clipboard.writeText(sessionLinkMarkdown(session.title, session.id, session.directory)).then(() => new import_obsidian6.Notice("Session link copied")).catch((error) => console.debug("Unable to copy session link", error));
     });
     const exportBtn = actions.createEl("button", { text: "Export to note" });
     exportBtn.addEventListener("click", () => {
