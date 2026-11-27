@@ -3,8 +3,6 @@ import { ItemView, Keymap, MarkdownView, Notice, WorkspaceLeaf } from "obsidian"
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { TerminalLinks } from "../modules/terminalLinks";
-import { CanvasAddon } from "@xterm/addon-canvas";
-import { WebglAddon } from "@xterm/addon-webgl";
 import { ImageAddon } from "@xterm/addon-image";
 import { release, tmpdir } from "node:os";
 import { mkdtempSync, readdirSync, rmSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
@@ -294,24 +292,12 @@ export class OpencodeTerminalView extends ItemView {
 			scrollbarRail = termContainer.createDiv({ cls: "opencode-terminal-scrollbar" });
 			scrollbarThumb = scrollbarRail.createDiv({ cls: "opencode-terminal-scrollbar-thumb" });
 		}
-		if (process.platform === "win32") {
-			try {
-				const webglAddon = new WebglAddon();
-				webglAddon.onContextLoss(() => {
-					webglAddon.dispose();
-					terminal.refresh(0, terminal.rows - 1);
-				});
-				terminal.loadAddon(webglAddon);
-			} catch (e) {
-				console.warn("WebGL renderer failed to load, falling back to DOM renderer", e);
-			}
-		} else {
-			try {
-				terminal.loadAddon(new CanvasAddon());
-			} catch (e) {
-				console.warn("Canvas renderer failed to load, falling back to DOM renderer", e);
-			}
-		}
+		// ponytail: DOM renderer instead of the atlas addons. WebglAddon and
+		// CanvasAddon rasterise glyphs into an atlas scaled by devicePixelRatio; at
+		// fractional DPR (150% display scaling) glyph size desyncs from the cell,
+		// letters render tiny in a full-size cell while the cursor looks normal. DOM
+		// text has no atlas, so glyph and cell always share one measurement. Revisit
+		// when xterm handles fractional DPR atlases correctly.
 		this.terminal = terminal;
 		this.fitAddon = fitAddon;
 
