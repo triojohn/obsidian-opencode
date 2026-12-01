@@ -20,27 +20,16 @@ export function sameDirectory(a: string, b: string): boolean {
 	return normalizeDirectory(a) === normalizeDirectory(b);
 }
 
-/** True when `directory` is `root` itself or lives somewhere below it. */
-function isInsideProject(directory: string, root: string): boolean {
-	const normalizedDirectory = normalizeDirectory(directory);
-	const normalizedRoot = normalizeDirectory(root);
-	return (
-		normalizedDirectory === normalizedRoot ||
-		normalizedDirectory.startsWith(`${normalizedRoot}${path.sep}`)
-	);
-}
-
 /**
  * Decide whether a session can be switched inside the running TUI.
  *
- * A TUI cannot change its working directory in place, so callers omit
- * `projectRoot` to allow a switch only in the identical directory.
+ * A TUI cannot change its working directory in place, so a switch is allowed
+ * only when the requested session lives in the identical directory.
  *
  * Args:
  *   tuiLive: True when the terminal view has a live, input-ready PTY.
  *   currentTuiCwd: Directory the running TUI was spawned in, or null.
  *   directory: Directory the requested session belongs to.
- *   projectRoot: Optional project root; only passed by tests.
  *
  * Returns:
  *   True to send the command file; false to restart the terminal.
@@ -49,12 +38,9 @@ export function shouldSwitchRunningTui(
 	tuiLive: boolean,
 	currentTuiCwd: string | null,
 	directory: string,
-	projectRoot?: string,
 ): boolean {
 	if (!tuiLive || currentTuiCwd === null) return false;
-	if (sameDirectory(currentTuiCwd, directory)) return true;
-	if (!projectRoot) return false;
-	return isInsideProject(currentTuiCwd, projectRoot) && isInsideProject(directory, projectRoot);
+	return sameDirectory(currentTuiCwd, directory);
 }
 
 /**

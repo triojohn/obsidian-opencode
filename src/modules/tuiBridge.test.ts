@@ -51,20 +51,18 @@ describe("shouldSwitchRunningTui", () => {
 		expect(shouldSwitchRunningTui(true, project, path.join(tempRoot, "other"))).toBe(false);
 	});
 
-	it("switches in place across directories of the same project", () => {
-		expect(
-			shouldSwitchRunningTui(true, project, path.join(tempRoot, "other"), tempRoot),
-		).toBe(true);
+	// Contract changed: a TUI cannot change its working directory in place, so a
+	// switch needs the identical directory; a sibling or nested directory inside
+	// the same vault must restart the PTY with the new cwd.
+	it("restarts when the target directory is nested below the running one", () => {
+		expect(shouldSwitchRunningTui(true, project, path.join(project, "sub"))).toBe(false);
+		expect(shouldSwitchRunningTui(true, path.join(project, "sub"), project)).toBe(false);
 	});
 
 	it("restarts when the running TUI lives outside the project", () => {
 		const outside = path.join(tempRoot, "..");
-		expect(shouldSwitchRunningTui(true, outside, project, tempRoot)).toBe(false);
-		expect(shouldSwitchRunningTui(true, path.join(outside, "repo"), project, tempRoot)).toBe(false);
-	});
-
-	it("restarts when no project root is given", () => {
-		expect(shouldSwitchRunningTui(true, project, path.join(tempRoot, "other"))).toBe(false);
+		expect(shouldSwitchRunningTui(true, outside, project)).toBe(false);
+		expect(shouldSwitchRunningTui(true, path.join(outside, "repo"), project)).toBe(false);
 	});
 
 	it("restarts when there is no live TUI", () => {

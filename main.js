@@ -17353,16 +17353,9 @@ function normalizeDirectory(directory) {
 function sameDirectory(a, b) {
   return normalizeDirectory(a) === normalizeDirectory(b);
 }
-function isInsideProject(directory, root) {
-  const normalizedDirectory = normalizeDirectory(directory);
-  const normalizedRoot = normalizeDirectory(root);
-  return normalizedDirectory === normalizedRoot || normalizedDirectory.startsWith(`${normalizedRoot}${path10.sep}`);
-}
-function shouldSwitchRunningTui(tuiLive, currentTuiCwd, directory, projectRoot) {
+function shouldSwitchRunningTui(tuiLive, currentTuiCwd, directory) {
   if (!tuiLive || currentTuiCwd === null) return false;
-  if (sameDirectory(currentTuiCwd, directory)) return true;
-  if (!projectRoot) return false;
-  return isInsideProject(currentTuiCwd, projectRoot) && isInsideProject(directory, projectRoot);
+  return sameDirectory(currentTuiCwd, directory);
 }
 function renameWithRetry(temp, file, attempts = 4) {
   for (let attempt = 1; ; attempt++) {
