@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as path from 'path';
-import { normalizeVaultPath, resolvePluginDirectory } from './path';
+import { mentionPath, normalizeVaultPath, resolvePluginDirectory } from './path';
 
 describe('normalizeVaultPath', () => {
     it('should keep an already-relative path as-is', () => {
@@ -47,5 +47,41 @@ describe('resolvePluginDirectory', () => {
             .toBe(path.join(basePath, '.obsidian', 'plugins', 'obsidian-opencode'));
         expect(resolvePluginDirectory('', basePath, '.obsidian', 'obsidian-opencode'))
             .toBe(path.join(basePath, '.obsidian', 'plugins', 'obsidian-opencode'));
+    });
+});
+
+describe('mentionPath', () => {
+    const vaultRoot = process.platform === 'win32' ? 'C:\\vault' : '/vault';
+    const subdir = path.join(vaultRoot, 'folder');
+
+    it('should return the file name for a vault-root file when cwd is the vault root', () => {
+        const file = path.join(vaultRoot, 'note.md');
+        expect(mentionPath(file, vaultRoot, vaultRoot)).toBe('note.md');
+    });
+
+    it('should return the file name for a subfolder file when cwd is that subfolder', () => {
+        const file = path.join(subdir, 'note.md');
+        expect(mentionPath(file, subdir, vaultRoot)).toBe('note.md');
+    });
+
+    it('should prefix the subfolder when cwd is the vault root', () => {
+        const file = path.join(subdir, 'note.md');
+        expect(mentionPath(file, vaultRoot, vaultRoot)).toBe('folder/note.md');
+    });
+
+    it('should resolve a vault-relative file path against the vault root', () => {
+        expect(mentionPath('folder/note.md', vaultRoot, vaultRoot)).toBe('folder/note.md');
+    });
+
+    it('should walk up with ".." for a file outside cwd and never emit backslashes', () => {
+        const file = path.join(vaultRoot, 'note.md');
+        const result = mentionPath(file, subdir, vaultRoot);
+        expect(result).toBe('../note.md');
+        expect(result.includes('\\')).toBe(false);
+    });
+
+    it('should fall back to the file basename when the file equals cwd', () => {
+        const dir = path.join(vaultRoot, 'folder');
+        expect(mentionPath(dir, dir, vaultRoot)).toBe('folder');
     });
 });
