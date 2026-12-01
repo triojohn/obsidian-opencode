@@ -33,12 +33,14 @@ function isInsideProject(directory: string, root: string): boolean {
 /**
  * Decide whether a session can be switched inside the running TUI.
  *
+ * A TUI cannot change its working directory in place, so callers omit
+ * `projectRoot` to allow a switch only in the identical directory.
+ *
  * Args:
  *   tuiLive: True when the terminal view has a live, input-ready PTY.
  *   currentTuiCwd: Directory the running TUI was spawned in, or null.
  *   directory: Directory the requested session belongs to.
- *   projectRoot: Vault root; when set, a TUI running elsewhere inside the
- *     same project can be reused instead of restarted.
+ *   projectRoot: Optional project root; only passed by tests.
  *
  * Returns:
  *   True to send the command file; false to restart the terminal.

@@ -13252,6 +13252,11 @@ function resolvePluginDirectory(manifestDir, vaultBasePath, configDir, pluginId)
   }
   return path4.join(vaultBasePath, configDir, "plugins", pluginId);
 }
+function mentionPath(filePath, cwd, vaultRoot) {
+  const absolute = path4.isAbsolute(filePath) ? filePath : path4.join(vaultRoot, filePath);
+  const relative3 = path4.relative(cwd, absolute);
+  return (relative3 || path4.basename(absolute)).split(path4.sep).join("/");
+}
 function normalizeVaultPath(filePath, vaultRoot) {
   if (!path4.isAbsolute(filePath)) {
     return filePath;
@@ -15131,7 +15136,10 @@ var OpencodeTerminalView = class _OpencodeTerminalView extends import_obsidian4.
     return true;
   }
   /**
-   * Attach a file to the running TUI by pasting `@vaultPath` into the composer.
+   * Attach a file to the running TUI by pasting `@path` into the composer.
+   *
+   * The mention is relative to the session working directory, because that
+   * is where the TUI resolves it.
    *
    * Args:
    *   vaultPath: Vault-relative path of the note to attach.
@@ -15140,10 +15148,12 @@ var OpencodeTerminalView = class _OpencodeTerminalView extends import_obsidian4.
    *   True when the mention was pasted; false when the TUI is not ready.
    */
   insertFileReference(vaultPath) {
+    var _a, _b;
     const paste = this.composerPaste();
     if (!paste) return false;
     this.focusTerminal();
-    return deliverFileAttachment(vaultPath, { ready: true, paste }) !== false;
+    const cwd = (_b = (_a = this.plugin.currentTuiCwd) != null ? _a : this.plugin.settings.defaultWorkingDirectory) != null ? _b : this.plugin.vaultRoot;
+    return deliverFileAttachment(mentionPath(vaultPath, cwd, this.plugin.vaultRoot), { ready: true, paste }) !== false;
   }
   /** Terminal paste sink, or null when the TUI cannot take input. */
   composerPaste() {
@@ -15737,7 +15747,7 @@ ${message}\r
     if (attachPath) {
       this.ptySession.onTuiReady(() => {
         if (this.closing || this.terminal !== terminal || !this.ptySession.getStdin()) return;
-        terminal.input(`@${attachPath}`, true);
+        terminal.input(`@${mentionPath(attachPath, cwd, this.plugin.vaultRoot)}`, true);
       });
     }
   }
@@ -17751,7 +17761,7 @@ var OpencodePlugin = class extends import_obsidian10.Plugin {
    */
   async openInRunningTui(cwd, resumeId, attachPath, settleMs) {
     const view = this.liveTerminal();
-    if (!view || !shouldSwitchRunningTui(true, this.currentTuiCwd, cwd, this.vaultRoot)) return false;
+    if (!view || !shouldSwitchRunningTui(true, this.currentTuiCwd, cwd)) return false;
     await this.activateTerminalView();
     try {
       await (resumeId ? requestSessionSwitch(resumeId) : requestNewSession());
@@ -17772,7 +17782,7 @@ var OpencodePlugin = class extends import_obsidian10.Plugin {
    * command file cannot be written; the caller then restarts the terminal.
    */
   async switchRunningTui(sessionId, directory) {
-    if (!shouldSwitchRunningTui(this.runningTuiLive(), this.currentTuiCwd, directory, this.vaultRoot)) {
+    if (!shouldSwitchRunningTui(this.runningTuiLive(), this.currentTuiCwd, directory)) {
       return false;
     }
     await this.activateTerminalView();
@@ -17840,14 +17850,20 @@ var OpencodePlugin = class extends import_obsidian10.Plugin {
    * updated session within `resumeWithinDays`, otherwise starting a new
    * session. Either way `attachPath` (vault-relative) is pre-filled as an
    * `@path` mention in the composer.
+   *
+   * With `forceNew`, both the per-file session and the resume lookup are
+   * skipped: a fresh session is always started in `cwd`.
    */
-  async openTerminalForTarget(cwd, attachPath) {
+  async openTerminalForTarget(cwd, attachPath, forceNew = false) {
     var _a, _b;
-    if (attachPath && await this.openFileSessionIfConfigured(cwd, attachPath)) return;
-    const sessions = await this.listFolderSessions(cwd);
-    const threshold = Date.now() - this.settings.resumeWithinDays * 24 * 60 * 60 * 1e3;
-    const resumeId = (_b = (_a = sessions.find((session) => session.updated >= threshold)) == null ? void 0 : _a.id) != null ? _b : null;
-    if (await this.openInRunningTui(cwd, resumeId, attachPath)) return;
+    let resumeId = null;
+    if (!forceNew) {
+      if (attachPath && await this.openFileSessionIfConfigured(cwd, attachPath)) return;
+      const sessions = await this.listFolderSessions(cwd);
+      const threshold = Date.now() - this.settings.resumeWithinDays * 24 * 60 * 60 * 1e3;
+      resumeId = (_b = (_a = sessions.find((session) => session.updated >= threshold)) == null ? void 0 : _a.id) != null ? _b : null;
+      if (await this.openInRunningTui(cwd, resumeId, attachPath)) return;
+    }
     if (resumeId) {
       this.sessionState.setOpenSession(resumeId, cwd);
       this.pendingRouteSessionId = resumeId;
@@ -17865,10 +17881,10 @@ var OpencodePlugin = class extends import_obsidian10.Plugin {
    */
   async openTerminalForFileMenu(file) {
     if (file instanceof import_obsidian10.TFolder) {
-      await this.openTerminalForTarget(path11.join(this.vaultRoot, file.path), null);
+      await this.openTerminalForTarget(path11.join(this.vaultRoot, file.path), null, true);
       return;
     }
-    await this.openTerminalForTarget(path11.join(this.vaultRoot, path11.dirname(file.path)), file.path);
+    await this.openTerminalForTarget(path11.join(this.vaultRoot, path11.dirname(file.path)), file.path, true);
   }
   /**
    * When `attachPath` lives in the configured per-file session folder, resume

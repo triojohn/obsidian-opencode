@@ -11,7 +11,7 @@ import { absoluteLineReference, deliverFileAttachment, deliverLineReference, Fil
 import type OpencodePlugin from "../main";
 import { handleTerminalDrop } from "../terminalDrop";
 import { EditorServer } from "../editorServer";
-import { normalizeVaultPath } from "../utils/path";
+import { mentionPath, normalizeVaultPath } from "../utils/path";
 import { PtySession } from "../modules/ptySession";
 import { TerminalKeyRouter } from "../modules/terminalKeyRouter";
 import {
@@ -124,7 +124,10 @@ export class OpencodeTerminalView extends ItemView {
 	}
 
 	/**
-	 * Attach a file to the running TUI by pasting `@vaultPath` into the composer.
+	 * Attach a file to the running TUI by pasting `@path` into the composer.
+	 *
+	 * The mention is relative to the session working directory, because that
+	 * is where the TUI resolves it.
 	 *
 	 * Args:
 	 *   vaultPath: Vault-relative path of the note to attach.
@@ -136,7 +139,10 @@ export class OpencodeTerminalView extends ItemView {
 		const paste = this.composerPaste();
 		if (!paste) return false;
 		this.focusTerminal();
-		return deliverFileAttachment(vaultPath, { ready: true, paste }) !== false;
+		const cwd = this.plugin.currentTuiCwd
+			?? this.plugin.settings.defaultWorkingDirectory
+			?? this.plugin.vaultRoot;
+		return deliverFileAttachment(mentionPath(vaultPath, cwd, this.plugin.vaultRoot), { ready: true, paste }) !== false;
 	}
 
 	/** Terminal paste sink, or null when the TUI cannot take input. */
@@ -813,7 +819,7 @@ export class OpencodeTerminalView extends ItemView {
 		if (attachPath) {
 			this.ptySession.onTuiReady(() => {
 				if (this.closing || this.terminal !== terminal || !this.ptySession.getStdin()) return;
-				terminal.input(`@${attachPath}`, true);
+				terminal.input(`@${mentionPath(attachPath, cwd, this.plugin.vaultRoot)}`, true);
 			});
 		}
 	}

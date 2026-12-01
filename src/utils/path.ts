@@ -22,6 +22,19 @@ export function resolvePluginDirectory(
 }
 
 /**
+ * Resolve a vault-relative (or absolute) path against the session cwd for an
+ * `@mention`, using forward slashes.
+ *
+ * The TUI resolves mentions from its own working directory, so the path must
+ * be relative to `cwd`, not to the vault root.
+ */
+export function mentionPath(filePath: string, cwd: string, vaultRoot: string): string {
+	const absolute = path.isAbsolute(filePath) ? filePath : path.join(vaultRoot, filePath);
+	const relative = path.relative(cwd, absolute);
+	return (relative || path.basename(absolute)).split(path.sep).join("/");
+}
+
+/**
  * Normalize a dropped file path relative to the vault root.
  * - If the path is already relative, return it as-is.
  * - If the path is absolute and inside the vault, return the vault-relative path.

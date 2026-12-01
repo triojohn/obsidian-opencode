@@ -426,7 +426,7 @@ export default class OpencodePlugin extends Plugin {
 		settleMs?: number,
 	): Promise<boolean> {
 		const view = this.liveTerminal();
-		if (!view || !shouldSwitchRunningTui(true, this.currentTuiCwd, cwd, this.vaultRoot)) return false;
+		if (!view || !shouldSwitchRunningTui(true, this.currentTuiCwd, cwd)) return false;
 		await this.activateTerminalView();
 		try {
 			await (resumeId ? requestSessionSwitch(resumeId) : requestNewSession());
@@ -448,7 +448,7 @@ export default class OpencodePlugin extends Plugin {
 	 * command file cannot be written; the caller then restarts the terminal.
 	 */
 	private async switchRunningTui(sessionId: string, directory: string): Promise<boolean> {
-		if (!shouldSwitchRunningTui(this.runningTuiLive(), this.currentTuiCwd, directory, this.vaultRoot)) {
+		if (!shouldSwitchRunningTui(this.runningTuiLive(), this.currentTuiCwd, directory)) {
 			return false;
 		}
 		await this.activateTerminalView();
@@ -520,17 +520,23 @@ export default class OpencodePlugin extends Plugin {
 	 * updated session within `resumeWithinDays`, otherwise starting a new
 	 * session. Either way `attachPath` (vault-relative) is pre-filled as an
 	 * `@path` mention in the composer.
+	 *
+	 * With `forceNew`, both the per-file session and the resume lookup are
+	 * skipped: a fresh session is always started in `cwd`.
 	 */
-	async openTerminalForTarget(cwd: string, attachPath: string | null): Promise<void> {
-		if (attachPath && await this.openFileSessionIfConfigured(cwd, attachPath)) return;
+	async openTerminalForTarget(cwd: string, attachPath: string | null, forceNew = false): Promise<void> {
+		let resumeId: string | null = null;
+		if (!forceNew) {
+			if (attachPath && await this.openFileSessionIfConfigured(cwd, attachPath)) return;
 
-		const sessions = await this.listFolderSessions(cwd);
-		const threshold = Date.now() - this.settings.resumeWithinDays * 24 * 60 * 60 * 1000;
-		const resumeId = sessions.find((session) => session.updated >= threshold)?.id ?? null;
+			const sessions = await this.listFolderSessions(cwd);
+			const threshold = Date.now() - this.settings.resumeWithinDays * 24 * 60 * 60 * 1000;
+			resumeId = sessions.find((session) => session.updated >= threshold)?.id ?? null;
 
-		// The running TUI switches in place and then takes the note as an
-		// `@path` mention, so an attach no longer forces a restart.
-		if (await this.openInRunningTui(cwd, resumeId, attachPath)) return;
+			// The running TUI switches in place and then takes the note as an
+			// `@path` mention, so an attach no longer forces a restart.
+			if (await this.openInRunningTui(cwd, resumeId, attachPath)) return;
+		}
 
 		if (resumeId) {
 			this.sessionState.setOpenSession(resumeId, cwd);
@@ -551,10 +557,10 @@ export default class OpencodePlugin extends Plugin {
 	 */
 	private async openTerminalForFileMenu(file: TFile | TFolder): Promise<void> {
 		if (file instanceof TFolder) {
-			await this.openTerminalForTarget(path.join(this.vaultRoot, file.path), null);
+			await this.openTerminalForTarget(path.join(this.vaultRoot, file.path), null, true);
 			return;
 		}
-		await this.openTerminalForTarget(path.join(this.vaultRoot, path.dirname(file.path)), file.path);
+		await this.openTerminalForTarget(path.join(this.vaultRoot, path.dirname(file.path)), file.path, true);
 	}
 
 	/**
