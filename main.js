@@ -11967,6 +11967,8 @@ module.exports = __toCommonJS(main_exports);
 var import_obsidian10 = require("obsidian");
 var path11 = __toESM(require("node:path"));
 var fs8 = __toESM(require("node:fs"));
+var os8 = __toESM(require("node:os"));
+var import_node_child_process2 = require("node:child_process");
 
 // src/settings.ts
 var DEFAULT_SETTINGS = {
@@ -17342,6 +17344,39 @@ function planTerminalOpen(attachPath, resumeSessionId) {
   };
 }
 
+// src/modules/sessionSummary.ts
+var JOURNAL_VAULT_DIR = "C:\\aaz_vault";
+var JOURNAL_NOTES_DIR = `${JOURNAL_VAULT_DIR}\\70-journal\\daily-notes`;
+var SUMMARY_WORKING_DIR = JOURNAL_NOTES_DIR;
+var JOURNAL_SKILL_NAME = "session-journal";
+function localDateIso(date = /* @__PURE__ */ new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+function journalNotePath(dateIso) {
+  return `${JOURNAL_NOTES_DIR}\\${dateIso}-notes.md`;
+}
+function buildSessionSummaryPrompt(dateIso) {
+  const notePath = journalNotePath(dateIso);
+  return [
+    `\u0417\u0430\u043F\u0443\u0441\u0442\u0438 \u043D\u0430\u0432\u044B\u043A \`${JOURNAL_SKILL_NAME}\` \u0438 \u0437\u0430\u043F\u0438\u0448\u0438 \u0441\u0435\u0441\u0441\u0438\u0438 opencode \u0437\u0430 ${dateIso} \u0432 \u0434\u043D\u0435\u0432\u043D\u043E\u0439 \u0436\u0443\u0440\u043D\u0430\u043B.`,
+    "",
+    `\u0416\u0443\u0440\u043D\u0430\u043B \u0432\u0441\u0435\u0433\u0434\u0430 \u043B\u0435\u0436\u0438\u0442 \u0432 vault \`aaz_vault\`, \u0434\u0430\u0436\u0435 \u0435\u0441\u043B\u0438 Obsidian \u043E\u0442\u043A\u0440\u044B\u0442 \u0432 \u0434\u0440\u0443\u0433\u043E\u043C vault: \`${notePath}\` (\u0432 CLI \u2014 \`path="70-journal/daily-notes/${dateIso}-notes.md"\`).`,
+    "",
+    "\u0428\u0430\u0433\u0438:",
+    `1. \u0420\u0430\u0431\u043E\u0442\u0430\u0439 \u043F\u043E \u043D\u0430\u0432\u044B\u043A\u0443 \`${JOURNAL_SKILL_NAME}\`: \u0444\u043E\u0440\u043C\u0430\u0442 \u043F\u0443\u043D\u043A\u0442\u0430, \u0432\u0440\u0435\u043C\u044F \u0438 \u0441\u043E\u0440\u0442\u0438\u0440\u043E\u0432\u043A\u0430 \u2014 \u043E\u0442\u0442\u0443\u0434\u0430.`,
+    `2. \u0421\u043E\u0431\u0435\u0440\u0438 \u0441\u0435\u0441\u0441\u0438\u0438 \u0437\u0430 ${dateIso}: \`python "C:\\aaz_vault\\90-system\\agent-skills\\session-journal\\scripts\\sessions.py" ${dateIso}\`.`,
+    `3. \u0421\u043D\u0430\u0447\u0430\u043B\u0430 \u043F\u0440\u043E\u0447\u0438\u0442\u0430\u0439 \u0441\u0435\u043A\u0446\u0438\u044E \`#### journal\` \u0432 \`${notePath}\` \u0438 \u0441\u043E\u0431\u0435\u0440\u0438 id \u0443\u0436\u0435 \u0437\u0430\u043F\u0438\u0441\u0430\u043D\u043D\u044B\u0445 \u0441\u0435\u0441\u0441\u0438\u0439 \u0438\u0437 \u0441\u0441\u044B\u043B\u043E\u043A \`obsidian://opencode?session=<id>\`. \u0421\u0435\u0441\u0441\u0438\u0438, \u0447\u0435\u0439 id \u0442\u0430\u043C \u0443\u0436\u0435 \u0435\u0441\u0442\u044C, \u043F\u0440\u043E\u043F\u0443\u0441\u043A\u0430\u0439 \u2014 \u043D\u0435 \u0434\u0443\u0431\u043B\u0438\u0440\u0443\u0439.`,
+    "4. \u041D\u043E\u0432\u044B\u0435 \u043F\u0443\u043D\u043A\u0442\u044B \u0432\u0441\u0442\u0430\u0432\u044C \u0432 `#### journal` \u043F\u043E \u0432\u043E\u0437\u0440\u0430\u0441\u0442\u0430\u043D\u0438\u044E \u0432\u0440\u0435\u043C\u0435\u043D\u0438 \u043D\u0430\u0447\u0430\u043B\u0430; \u043F\u0443\u043D\u043A\u0442\u044B \u0431\u0435\u0437 \u0432\u0440\u0435\u043C\u0435\u043D\u0438 \u043D\u0435 \u043F\u0435\u0440\u0435\u0441\u0442\u0430\u0432\u043B\u044F\u0439.",
+    "5. \u0415\u0441\u043B\u0438 \u0432\u0441\u0435 \u0441\u0435\u0441\u0441\u0438\u0438 \u0437\u0430 \u044D\u0442\u0443 \u0434\u0430\u0442\u0443 \u0443\u0436\u0435 \u0437\u0430\u043F\u0438\u0441\u0430\u043D\u044B, \u043E\u0442\u0432\u0435\u0442\u044C \xAB\u0432\u0441\u0451 \u0443\u0436\u0435 \u0432 \u0436\u0443\u0440\u043D\u0430\u043B\u0435\xBB \u0438 \u043D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u043F\u0438\u0448\u0438 \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0443.",
+    "6. \u041D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u0432\u044B\u0434\u0443\u043C\u044B\u0432\u0430\u0439: \u043F\u0438\u0448\u0438 \u0442\u043E\u043B\u044C\u043A\u043E \u0442\u043E, \u0447\u0442\u043E \u0432\u0438\u0434\u043D\u043E \u0432 \u0441\u0435\u0441\u0441\u0438\u044F\u0445. \u0414\u0440\u0443\u0433\u0438\u0435 \u0441\u0435\u043A\u0446\u0438\u0438 \u0434\u043D\u0435\u0432\u043D\u043E\u0439 \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u043D\u0435 \u0442\u0440\u043E\u0433\u0430\u0439.",
+    "",
+    "\u0412\u0441\u0435 \u043A\u043E\u043C\u0430\u043D\u0434\u044B Obsidian CLI \u0437\u0430\u043F\u0443\u0441\u043A\u0430\u0439 \u0441 `vault=aaz_vault` \u043F\u0435\u0440\u0432\u044B\u043C \u0430\u0440\u0433\u0443\u043C\u0435\u043D\u0442\u043E\u043C \u2014 \u043F\u0440\u0438 \u0434\u0440\u0443\u0433\u043E\u043C \u043F\u043E\u0440\u044F\u0434\u043A\u0435 \u043A\u043E\u043C\u0430\u043D\u0434\u0430 \u0443\u0439\u0434\u0451\u0442 \u0432 \u043E\u0442\u043A\u0440\u044B\u0442\u044B\u0439 vault."
+  ].join("\n");
+}
+
 // src/modules/tuiBridge.ts
 var fs7 = __toESM(require("fs"));
 var os7 = __toESM(require("os"));
@@ -17402,6 +17437,7 @@ function normalizeDirectory2(directory) {
 }
 var SESSION_SWITCH_SETTLE_MS = 700;
 var NEW_SESSION_SETTLE_MS = 900;
+var SUMMARY_AGENT = "ivan";
 function sleep(ms) {
   return new Promise((resolve5) => setTimeout(resolve5, ms));
 }
@@ -17493,6 +17529,9 @@ var OpencodePlugin = class extends import_obsidian10.Plugin {
     this.addRibbonIcon("message-circle", "Opencode conversations", (evt) => {
       void this.activateConversationView();
     });
+    this.addRibbonIcon("list-checks", "\u0421\u0430\u043C\u043C\u0430\u0440\u0438 \u0441\u0435\u0441\u0441\u0438\u0439 \u0432 \u0436\u0443\u0440\u043D\u0430\u043B", (evt) => {
+      void this.summarizeSessionsToJournal();
+    });
     this.registerEvent(this.app.workspace.on("file-menu", (menu, file) => {
       if (!(file instanceof import_obsidian10.TFile) && !(file instanceof import_obsidian10.TFolder)) return;
       menu.addSeparator();
@@ -17527,6 +17566,13 @@ var OpencodePlugin = class extends import_obsidian10.Plugin {
       name: "New session",
       callback: () => {
         void this.newSession();
+      }
+    });
+    this.addCommand({
+      id: "summarize-sessions-journal",
+      name: "Summarize sessions to journal",
+      callback: () => {
+        void this.summarizeSessionsToJournal();
       }
     });
     this.addCommand({
@@ -17706,6 +17752,42 @@ var OpencodePlugin = class extends import_obsidian10.Plugin {
   }
   async toggleTerminalSidebar() {
     await this.viewCoordinator.toggleTerminalSidebar();
+  }
+  /**
+   * Start a headless OpenCode session that writes today's summary into the journal.
+   *
+   * The process is detached: the Obsidian window keeps focus and the session
+   * can be opened later from the conversation list.
+   */
+  summarizeSessionsToJournal() {
+    const prompt = buildSessionSummaryPrompt(localDateIso());
+    const journalPath = journalNotePath(localDateIso());
+    let logFd = null;
+    try {
+      const logDir = path11.join(os8.tmpdir(), "opencode");
+      fs8.mkdirSync(logDir, { recursive: true });
+      logFd = fs8.openSync(path11.join(logDir, "journal-summary.log"), "a");
+      const child = (0, import_node_child_process2.spawn)(
+        this.settings.opencodePath || "opencode",
+        ["run", "--auto", "--agent", SUMMARY_AGENT, prompt],
+        {
+          cwd: SUMMARY_WORKING_DIR,
+          windowsHide: true,
+          detached: true,
+          stdio: ["ignore", logFd, logFd]
+        }
+      );
+      child.on("error", (error) => {
+        new import_obsidian10.Notice(`\u0421\u0430\u043C\u043C\u0430\u0440\u0438 \u0441\u0435\u0441\u0441\u0438\u0439 \u043D\u0435 \u0437\u0430\u043F\u0443\u0441\u0442\u0438\u043B\u043E\u0441\u044C: ${error.message}`);
+      });
+      child.unref();
+    } catch (error) {
+      new import_obsidian10.Notice(`\u0421\u0430\u043C\u043C\u0430\u0440\u0438 \u0441\u0435\u0441\u0441\u0438\u0439 \u043D\u0435 \u0437\u0430\u043F\u0443\u0441\u0442\u0438\u043B\u043E\u0441\u044C: ${error.message}`);
+      return;
+    } finally {
+      if (logFd !== null) fs8.closeSync(logFd);
+    }
+    new import_obsidian10.Notice(`\u0421\u0430\u043C\u043C\u0430\u0440\u0438 \u0441\u0435\u0441\u0441\u0438\u0439 \u0437\u0430\u043F\u0443\u0449\u0435\u043D\u043E \u0432 \u0444\u043E\u043D\u0435. \u0416\u0443\u0440\u043D\u0430\u043B: ${journalPath}`);
   }
   async newSession() {
     const view = this.liveTerminal();

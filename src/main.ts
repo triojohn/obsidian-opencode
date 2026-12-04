@@ -1,6 +1,8 @@
 import { Plugin, FileSystemAdapter, Notice, Platform, addIcon, setIcon, TFile, TFolder } from "obsidian";
 import * as path from "node:path";
 import * as fs from "node:fs";
+import * as os from "node:os";
+import { spawn } from "node:child_process";
 import { OpencodePluginSettings, DEFAULT_SETTINGS } from "./settings";
 import { OpencodeSettingTab } from "./settingsTab";
 import { OpencodeTerminalView, OPENCODE_TERMINAL_VIEW_TYPE } from "./views/opencodeTerminalView";
@@ -17,6 +19,7 @@ import { activeLineReferenceCommand } from "./modules/activeLineReference";
 import { OPENCODE_ICON_ID, OPENCODE_ICON_SVG } from "./icons";
 import { resolvePluginDirectory } from "./utils/path";
 import { planTerminalOpen } from "./modules/terminalOpenPlan";
+import { buildSessionSummaryPrompt, journalNotePath, localDateIso, SUMMARY_WORKING_DIR } from "./modules/sessionSummary";
 import { requestNewSession, requestSessionSwitch, shouldSwitchRunningTui } from "./modules/tuiBridge";
 
 /**
@@ -31,6 +34,15 @@ const SESSION_SWITCH_SETTLE_MS = 700;
 
 /** Time the TUI needs to create a session before accepting input. */
 const NEW_SESSION_SETTLE_MS = 900;
+
+/**
+ * Agent for the headless journal summary run.
+ *
+ * `build` is disabled in the machine config and `oscar` has no shell/edit
+ * rights, so the run would fail before touching the journal. `ivan` is the
+ * only agent with both `shell: *` and `edit: *` allowed.
+ */
+const SUMMARY_AGENT = "ivan";
 
 function sleep(ms: number): Promise<void> {
 	return new Promise((resolve) => setTimeout(resolve, ms));
@@ -142,6 +154,10 @@ export default class OpencodePlugin extends Plugin {
 			void this.activateConversationView();
 		});
 
+		this.addRibbonIcon("list-checks", "Саммари сессий в журнал", (evt: MouseEvent) => {
+			void this.summarizeSessionsToJournal();
+		});
+
 		this.registerEvent(this.app.workspace.on("file-menu", (menu, file) => {
 			if (!(file instanceof TFile) && !(file instanceof TFolder)) return;
 			menu.addSeparator();
@@ -174,6 +190,12 @@ export default class OpencodePlugin extends Plugin {
 			id: "new-session",
 			name: "New session",
 			callback: () => { void this.newSession(); },
+		});
+
+		this.addCommand({
+			id: "summarize-sessions-journal",
+			name: "Summarize sessions to journal",
+			callback: () => { void this.summarizeSessionsToJournal(); },
 		});
 
 		this.addCommand({
@@ -368,6 +390,44 @@ export default class OpencodePlugin extends Plugin {
 
 	async toggleTerminalSidebar() {
 		await this.viewCoordinator.toggleTerminalSidebar();
+	}
+
+	/**
+	 * Start a headless OpenCode session that writes today's summary into the journal.
+	 *
+	 * The process is detached: the Obsidian window keeps focus and the session
+	 * can be opened later from the conversation list.
+	 */
+	summarizeSessionsToJournal(): void {
+		const prompt = buildSessionSummaryPrompt(localDateIso());
+		const journalPath = journalNotePath(localDateIso());
+		let logFd: number | null = null;
+		try {
+			const logDir = path.join(os.tmpdir(), "opencode");
+			fs.mkdirSync(logDir, { recursive: true });
+			logFd = fs.openSync(path.join(logDir, "journal-summary.log"), "a");
+			const child = spawn(
+				this.settings.opencodePath || "opencode",
+				["run", "--auto", "--agent", SUMMARY_AGENT, prompt],
+				{
+					cwd: SUMMARY_WORKING_DIR,
+					windowsHide: true,
+					detached: true,
+					stdio: ["ignore", logFd, logFd],
+				},
+			);
+			child.on("error", (error: Error) => {
+				new Notice(`Саммари сессий не запустилось: ${error.message}`);
+			});
+			child.unref();
+		} catch (error) {
+			new Notice(`Саммари сессий не запустилось: ${(error as Error).message}`);
+			return;
+		} finally {
+			// The child keeps its own duplicated handles; the parent copy is closed here.
+			if (logFd !== null) fs.closeSync(logFd);
+		}
+		new Notice(`Саммари сессий запущено в фоне. Журнал: ${journalPath}`);
 	}
 
 	async newSession() {
