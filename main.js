@@ -17769,7 +17769,7 @@ var OpencodePlugin = class extends import_obsidian10.Plugin {
       logFd = fs8.openSync(path11.join(logDir, "journal-summary.log"), "a");
       const child = (0, import_node_child_process2.spawn)(
         this.settings.opencodePath || "opencode",
-        ["run", "--auto", "--agent", SUMMARY_AGENT, prompt],
+        ["run", "--auto", "--agent", SUMMARY_AGENT, "--title", "journal-summary", prompt],
         {
           cwd: SUMMARY_WORKING_DIR,
           windowsHide: true,

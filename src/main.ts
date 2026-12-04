@@ -408,7 +408,7 @@ export default class OpencodePlugin extends Plugin {
 			logFd = fs.openSync(path.join(logDir, "journal-summary.log"), "a");
 			const child = spawn(
 				this.settings.opencodePath || "opencode",
-				["run", "--auto", "--agent", SUMMARY_AGENT, prompt],
+				["run", "--auto", "--agent", SUMMARY_AGENT, "--title", "journal-summary", prompt],
 				{
 					cwd: SUMMARY_WORKING_DIR,
 					windowsHide: true,
