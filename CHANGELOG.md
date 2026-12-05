@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Known Issues
+
+- Known issue: @xterm/addon-unicode-graphemes (0.4.0) hangs Obsidian 1.15.1 at plugin load on Windows; emoji width stays unfixed on xterm 5.5.
+
 ### Changed
 
 - Installation now also requires the vendored `native/node-pty/` directory. It provides bundled ConPTY, which restores terminal mouse input on Windows x64; without it the plugin falls back to zigpty and mouse reports are dropped.
