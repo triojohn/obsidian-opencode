@@ -13858,7 +13858,7 @@ var require_addon_unicode_graphemes = __commonJS({
         const r2 = s2(12), n = 18 === new Uint8Array(new Uint32Array([305419896]).buffer)[0];
         t2.default = class {
           constructor(e3) {
-            const t3 = new DataView(e3.buffer);
+            const t3 = new DataView(e3.buffer, e3.byteOffset, e3.length);
             this.highStart = t3.getUint32(0, true), this.errorValue = t3.getUint32(4, true);
             let s3 = t3.getUint32(8, true);
             if (e3 = e3.subarray(12), e3 = (0, r2.default)(e3, new Uint8Array(s3)), e3 = (0, r2.default)(e3, new Uint8Array(s3)), n) {

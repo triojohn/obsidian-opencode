@@ -1,6 +1,7 @@
 import esbuild from "esbuild";
 import process from "process";
 import { builtinModules } from "node:module";
+import { readFile } from "node:fs/promises";
 
 const banner =
 `/*
@@ -11,7 +12,37 @@ if you want to view the source, please visit the github repository of this plugi
 
 const prod = (process.argv[2] === 'production');
 
+// @xterm/addon-unicode-graphemes 0.4.0 decodes its embedded trie with
+// Buffer.from(base64). In Electron that Buffer is carved out of the shared
+// 8 KB pool, so byteOffset != 0, but UnicodeTrie does `new DataView(data.buffer)`
+// without the offset and reads the trie header out of pool garbage. The bogus
+// uncompressedLength then feeds a second inflate that never terminates
+// (`for (;;)` in tiny-inflate) and the Electron main thread hangs.
+// Upstream: https://github.com/xtermjs/xterm.js/blob/master/addons/addon-unicode-graphemes/src/third-party/unicode-trie.ts
+// Drop this shim once the addon passes byteOffset/length itself.
+const patchGraphemeTrieDataView = {
+	name: "patch-xterm-grapheme-trie-dataview",
+	setup(build) {
+		build.onLoad(
+			{ filter: /@xterm[\\/]addon-unicode-graphemes[\\/]lib[\\/]addon-unicode-graphemes\.js$/ },
+			async (args) => {
+				const source = await readFile(args.path, "utf8");
+				const pooledBufferView = /new DataView\(([A-Za-z_$][\w$]*)\.buffer\)/g;
+				const replaced = (source.match(pooledBufferView) || []).length;
+				if (replaced !== 1) {
+					throw new Error(`${args.path}: expected exactly 1 'new DataView(x.buffer)', found ${replaced}`);
+				}
+				return {
+					contents: source.replace(pooledBufferView, "new DataView($1.buffer, $1.byteOffset, $1.length)"),
+					loader: "js",
+				};
+			},
+		);
+	},
+};
+
 const context = await esbuild.context({
+	plugins: [patchGraphemeTrieDataView],
 	banner: {
 		js: banner,
 	},
