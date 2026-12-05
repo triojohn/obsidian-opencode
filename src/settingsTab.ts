@@ -55,7 +55,7 @@ export class OpencodeSettingTab extends PluginSettingTab {
 			{
 				name: "Terminal font family",
 				desc: "Font family for the integrated terminal.",
-				control: { type: "text", key: "terminalFontFamily", placeholder: "Monospace" },
+				control: { type: "text", key: "terminalFontFamily", placeholder: "Cascadia Code, Segoe UI Emoji, monospace" },
 			},
 			{
 				name: "New session arguments",
@@ -199,7 +199,7 @@ export class OpencodeSettingTab extends PluginSettingTab {
 			.setDesc("Font family for the integrated terminal.")
 			.addText((text) =>
 				text
-					.setPlaceholder("Monospace")
+					.setPlaceholder("Cascadia Code, Segoe UI Emoji, monospace")
 					.setValue(this.plugin.settings.terminalFontFamily)
 					.onChange(async (value) => {
 						this.plugin.settings.terminalFontFamily = value || "monospace";

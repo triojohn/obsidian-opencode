@@ -17,7 +17,7 @@ export const DEFAULT_SETTINGS: OpencodePluginSettings = {
 	defaultWorkingDirectory: "",
 	environmentVariables: {},
 	terminalFontSize: 14,
-	terminalFontFamily: "monospace",
+	terminalFontFamily: "Cascadia Code, Segoe UI Emoji, monospace",
 	newSessionArgs: "",
 	shiftEnterNewline: true,
 	resumeWithinDays: 1,

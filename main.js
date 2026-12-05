@@ -11976,7 +11976,7 @@ var DEFAULT_SETTINGS = {
   defaultWorkingDirectory: "",
   environmentVariables: {},
   terminalFontSize: 14,
-  terminalFontFamily: "monospace",
+  terminalFontFamily: "Cascadia Code, Segoe UI Emoji, monospace",
   newSessionArgs: "",
   shiftEnterNewline: true,
   resumeWithinDays: 1,
@@ -12108,7 +12108,7 @@ var OpencodeSettingTab = class extends import_obsidian.PluginSettingTab {
       {
         name: "Terminal font family",
         desc: "Font family for the integrated terminal.",
-        control: { type: "text", key: "terminalFontFamily", placeholder: "Monospace" }
+        control: { type: "text", key: "terminalFontFamily", placeholder: "Cascadia Code, Segoe UI Emoji, monospace" }
       },
       {
         name: "New session arguments",
@@ -12226,7 +12226,7 @@ var OpencodeSettingTab = class extends import_obsidian.PluginSettingTab {
       })
     );
     new import_obsidian.Setting(containerEl).setName("Terminal font family").setDesc("Font family for the integrated terminal.").addText(
-      (text) => text.setPlaceholder("Monospace").setValue(this.plugin.settings.terminalFontFamily).onChange(async (value) => {
+      (text) => text.setPlaceholder("Cascadia Code, Segoe UI Emoji, monospace").setValue(this.plugin.settings.terminalFontFamily).onChange(async (value) => {
         this.plugin.settings.terminalFontFamily = value || "monospace";
         await this.plugin.saveSettings();
       })
