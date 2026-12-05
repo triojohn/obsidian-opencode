@@ -1,7 +1,7 @@
 {
 	"id": "obsidian-opencode",
 	"name": "OpenCode Vault",
-	"version": "1.0.0",
+	"version": "2.3.1",
 	"minAppVersion": "1.7.2",
 	"description": "Launch OpenCode CLI terminal sessions and browse conversation history without leaving your vault.",
 	"author": "triojohn",
