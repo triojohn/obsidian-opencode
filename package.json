@@ -44,7 +44,6 @@
     "zigpty": "^0.2.1"
   },
   "dependencies": {
-    "@xterm/addon-canvas": "0.7.0",
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/addon-image": "^0.9.0",
     "@xterm/addon-unicode-graphemes": "0.4.0",
