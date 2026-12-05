@@ -4,6 +4,7 @@ import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { TerminalLinks } from "../modules/terminalLinks";
 import { ImageAddon } from "@xterm/addon-image";
+import { UnicodeGraphemesAddon } from "@xterm/addon-unicode-graphemes";
 import { release, tmpdir } from "node:os";
 import { mkdtempSync, readdirSync, rmSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -241,6 +242,8 @@ export class OpencodeTerminalView extends ItemView {
 		});
 		terminal.loadAddon(imageAddon);
 		this.imageAddon = imageAddon;
+
+		terminal.loadAddon(new UnicodeGraphemesAddon());
 
 		terminal.open(termContainer);
 		const terminalLinks = new TerminalLinks(terminal, {
