@@ -580,23 +580,17 @@ export default class OpencodePlugin extends Plugin {
 	 * updated session within `resumeWithinDays`, otherwise starting a new
 	 * session. Either way `attachPath` (vault-relative) is pre-filled as an
 	 * `@path` mention in the composer.
-	 *
-	 * With `forceNew`, both the per-file session and the resume lookup are
-	 * skipped: a fresh session is always started in `cwd`.
 	 */
-	async openTerminalForTarget(cwd: string, attachPath: string | null, forceNew = false): Promise<void> {
-		let resumeId: string | null = null;
-		if (!forceNew) {
-			if (attachPath && await this.openFileSessionIfConfigured(cwd, attachPath)) return;
+	async openTerminalForTarget(cwd: string, attachPath: string | null): Promise<void> {
+		if (attachPath && await this.openFileSessionIfConfigured(cwd, attachPath)) return;
 
-			const sessions = await this.listFolderSessions(cwd);
-			const threshold = Date.now() - this.settings.resumeWithinDays * 24 * 60 * 60 * 1000;
-			resumeId = sessions.find((session) => session.updated >= threshold)?.id ?? null;
+		const sessions = await this.listFolderSessions(cwd);
+		const threshold = Date.now() - this.settings.resumeWithinDays * 24 * 60 * 60 * 1000;
+		const resumeId = sessions.find((session) => session.updated >= threshold)?.id ?? null;
 
-			// The running TUI switches in place and then takes the note as an
-			// `@path` mention, so an attach no longer forces a restart.
-			if (await this.openInRunningTui(cwd, resumeId, attachPath)) return;
-		}
+		// The running TUI switches in place and then takes the note as an
+		// `@path` mention, so an attach does not force a restart.
+		if (await this.openInRunningTui(cwd, resumeId, attachPath)) return;
 
 		if (resumeId) {
 			this.sessionState.setOpenSession(resumeId, cwd);
@@ -613,14 +607,17 @@ export default class OpencodePlugin extends Plugin {
 	/**
 	 * Open the terminal for a file-explorer context-menu entry: folders open
 	 * rooted at the folder, files open rooted at their parent folder with the
-	 * file attached as an `@path` mention on a new session.
+	 * file attached as an `@path` mention.
+	 *
+	 * Behaves like the ribbon command: a live TUI in the same directory is
+	 * switched in place, otherwise the terminal restarts.
 	 */
 	private async openTerminalForFileMenu(file: TFile | TFolder): Promise<void> {
 		if (file instanceof TFolder) {
-			await this.openTerminalForTarget(path.join(this.vaultRoot, file.path), null, true);
+			await this.openTerminalForTarget(path.join(this.vaultRoot, file.path), null);
 			return;
 		}
-		await this.openTerminalForTarget(path.join(this.vaultRoot, path.dirname(file.path)), file.path, true);
+		await this.openTerminalForTarget(path.join(this.vaultRoot, path.dirname(file.path)), file.path);
 	}
 
 	/**

@@ -25341,20 +25341,14 @@ var OpencodePlugin = class extends import_obsidian10.Plugin {
    * updated session within `resumeWithinDays`, otherwise starting a new
    * session. Either way `attachPath` (vault-relative) is pre-filled as an
    * `@path` mention in the composer.
-   *
-   * With `forceNew`, both the per-file session and the resume lookup are
-   * skipped: a fresh session is always started in `cwd`.
    */
-  async openTerminalForTarget(cwd, attachPath, forceNew = false) {
+  async openTerminalForTarget(cwd, attachPath) {
     var _a, _b;
-    let resumeId = null;
-    if (!forceNew) {
-      if (attachPath && await this.openFileSessionIfConfigured(cwd, attachPath)) return;
-      const sessions = await this.listFolderSessions(cwd);
-      const threshold = Date.now() - this.settings.resumeWithinDays * 24 * 60 * 60 * 1e3;
-      resumeId = (_b = (_a = sessions.find((session) => session.updated >= threshold)) == null ? void 0 : _a.id) != null ? _b : null;
-      if (await this.openInRunningTui(cwd, resumeId, attachPath)) return;
-    }
+    if (attachPath && await this.openFileSessionIfConfigured(cwd, attachPath)) return;
+    const sessions = await this.listFolderSessions(cwd);
+    const threshold = Date.now() - this.settings.resumeWithinDays * 24 * 60 * 60 * 1e3;
+    const resumeId = (_b = (_a = sessions.find((session) => session.updated >= threshold)) == null ? void 0 : _a.id) != null ? _b : null;
+    if (await this.openInRunningTui(cwd, resumeId, attachPath)) return;
     if (resumeId) {
       this.sessionState.setOpenSession(resumeId, cwd);
       this.pendingRouteSessionId = resumeId;
@@ -25368,14 +25362,17 @@ var OpencodePlugin = class extends import_obsidian10.Plugin {
   /**
    * Open the terminal for a file-explorer context-menu entry: folders open
    * rooted at the folder, files open rooted at their parent folder with the
-   * file attached as an `@path` mention on a new session.
+   * file attached as an `@path` mention.
+   *
+   * Behaves like the ribbon command: a live TUI in the same directory is
+   * switched in place, otherwise the terminal restarts.
    */
   async openTerminalForFileMenu(file) {
     if (file instanceof import_obsidian10.TFolder) {
-      await this.openTerminalForTarget(path11.join(this.vaultRoot, file.path), null, true);
+      await this.openTerminalForTarget(path11.join(this.vaultRoot, file.path), null);
       return;
     }
-    await this.openTerminalForTarget(path11.join(this.vaultRoot, path11.dirname(file.path)), file.path, true);
+    await this.openTerminalForTarget(path11.join(this.vaultRoot, path11.dirname(file.path)), file.path);
   }
   /**
    * When `attachPath` lives in the configured per-file session folder, resume
